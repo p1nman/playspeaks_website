@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>What Is Play Therapy? v3 (video source)</title>
+<!--
+  Source for video/what-is-play-therapy-v3.mp4: the same storybook world as v2 (mountains, the
+  playroom's hanging-vine tree, paper palette), retold as one child's story with posable characters
+  (puppet.js): the tangle of big feelings, a toy that "says it" for her, a block tower that is built,
+  falls, and is rebuilt while the therapist sits at her level and reflects, and the tangle unravelling
+  into the mountain path.
+  Open in a browser to preview (space = pause, drag the bar to scrub). Record with:
+    node video/src/render.mjs play-therapy-v3.html video video/what-is-play-therapy-v3.mp4 /path/to/ffmpeg
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&display=block" rel="stylesheet">
+<style>
+  :root { --pine: #1f3a32; --alpenglow: #c0705a; --alpenglow-deep: #a35a45; --dawn: #e9b872; --muted: #5b6760; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: #111; overflow: hidden; height: 100%; }
+  #stage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; overflow: hidden; background: #f1e6d2; transform-origin: 0 0; font-family: 'Fredoka', sans-serif; font-weight: 500; color: var(--pine); }
+  .scene { position: absolute; inset: 0; overflow: hidden; }
+  .scene > svg, .overlay { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+  .t { position: absolute; }
+  .w { display: inline-block; opacity: 0; }
+  .pop { transform-box: fill-box; transform-origin: center bottom; }
+  .eyes { transform-box: fill-box; transform-origin: center; }
+  .h1 { font-size: 84px; line-height: 1.18; }
+  .eb { font-weight: 600; font-size: 34px; letter-spacing: .12em; text-transform: uppercase; color: var(--alpenglow); }
+  .sub { font-size: 50px; line-height: 1.35; color: var(--muted); }
+  .center { left: 160px; width: 1600px; text-align: center; }
+  .lite { color: #fff; text-shadow: 0 3px 14px rgba(20,20,30,.3); }
+  .bubble { padding: 22px 34px; border-radius: 34px; background: #fff; font-size: 42px; white-space: nowrap; box-shadow: 0 8px 22px rgba(58,42,26,.2); transform-origin: 15% 100%; }
+  .bubble::after { content: ''; position: absolute; left: 50px; bottom: -22px; border: 14px solid transparent; border-top: 18px solid #fff; border-left-width: 0; }
+  .row { position: absolute; left: 560px; display: flex; align-items: center; gap: 40px; }
+  .row .ic { width: 100px; height: 100px; border-radius: 50%; background: #fff; display: grid; place-items: center; flex: none; box-shadow: 0 6px 14px rgba(58,42,26,.18); }
+  .row .ic svg { width: 58px; height: 58px; }
+  .row span.txt { font-size: 58px; font-weight: 600; }
+  .pill { display: inline-block; padding: 22px 46px; border-radius: 999px; font-size: 50px; font-weight: 600; margin: 14px 12px; box-shadow: 0 6px 14px rgba(58,42,26,.16); }
+  #ui { position: fixed; left: 0; right: 0; bottom: 0; padding: 10px 16px; background: rgba(0,0,0,.6); display: flex; gap: 12px; align-items: center; color: #fff; font: 14px sans-serif; }
+  #ui input { flex: 1; }
+  body.render #ui { display: none; }
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<div id="ui"><button id="pp">Pause</button><input id="bar" type="range" min="0" max="77.5" step="0.01" value="0"><span id="clock">0.0s</span></div>
+<script src="characters.js"></script>
+<script src="storybook.js"></script>
+<script src="puppet.js"></script>
+<script>
+const DURATION = 77.5;
+const [therapist, mom, dad, girl, boy, teen] = CAST;
+const seatedTherapist = { ...therapist, dress: false };   // sits cross-legged on the rug, at the child's level
+const BLUE = '#7f9cc4';
+
+// the tangle of big feelings: three overlapping scribbles (used in scenes 2 and 3)
+const tangle = (id) => [[7, P.alpen, 10], [21, P.dusk, 7], [33, P.alpenDeep, 6]].map(([seed, c, w], i) => `<path id="${id}${i}" d="${scribble(0, 0, 190 - i * 25, 115 - i * 12, 30, seed)}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" opacity="${1 - i * 0.15}"/>`).join('');
+// a white speech bubble (SVG) centred on (cx, cy) with its tail reaching toward (tx, ty)
+const bub = (id, cx, cy, w, h, [tx, ty], inner = '') => `<g${SH}><g id="${id}" class="pop" opacity="0"><path d="M${cx - w * 0.3} ${cy + h / 2 - 6} L${tx} ${ty} L${cx - w * 0.08} ${cy + h / 2 - 6}Z" fill="#fff"/><rect x="${cx - w / 2}" y="${cy - h / 2}" width="${w}" height="${h}" rx="${Math.min(h * 0.42, 60)}" fill="#fff"/>${inner}</g></g>`;
+// plush toys, origin at the bottom centre
+function plush(col, kind) {
+  const light = tint(col, 0.6); let s = '';
+  if (kind === 'bunny') for (const k of [-1, 1]) s += `<ellipse cx="${k * 12}" cy="-128" rx="9" ry="27" fill="${col}"/><ellipse cx="${k * 12}" cy="-126" rx="4" ry="18" fill="#f0b4a4"/>`;
+  else for (const k of [-1, 1]) s += `<circle cx="${k * 23}" cy="-105" r="12" fill="${col}"/><circle cx="${k * 23}" cy="-105" r="6" fill="${light}"/>`;
+  s += `<ellipse cx="-22" cy="-8" rx="13" ry="9" fill="${shade(col, .12)}"/><ellipse cx="22" cy="-8" rx="13" ry="9" fill="${shade(col, .12)}"/>`;
+  s += `<ellipse cx="0" cy="-36" rx="30" ry="36" fill="${col}"/><ellipse cx="0" cy="-30" rx="17" ry="21" fill="${light}"/>`;
+  s += `<ellipse cx="-29" cy="-46" rx="9" ry="16" fill="${col}" transform="rotate(24 -29 -46)"/><ellipse cx="29" cy="-46" rx="9" ry="16" fill="${col}" transform="rotate(-24 29 -46)"/>`;
+  s += `<circle cx="0" cy="-84" r="29" fill="${col}"/><ellipse cx="0" cy="-76" rx="13" ry="10" fill="${light}"/>`;
+  s += `<circle cx="-11" cy="-90" r="3.6" fill="${INK}"/><circle cx="11" cy="-90" r="3.6" fill="${INK}"/><ellipse cx="0" cy="-80" rx="4.5" ry="3.2" fill="${INK}"/>`;
+  return s;
+}
+const HEART = 'M0 22 s-34-21-34-46 a19 19 0 0 1 34-12 a19 19 0 0 1 34 12 c0 25-34 46-34 46z';
+
+let html = STORY_DEFS;
+
+// 1. dawn mountains + title
+html += `<div class="scene" id="s1">${svgW(mountains('m1'), 'cam1', '')}
+  <div class="t eb center" id="s1a" style="top:160px;color:var(--dawn)">${words('What is play therapy?')}</div>
+  <div class="t center lite" id="s1b" style="top:220px;font-size:112px">${words('Play is a child’s natural language.')}</div></div>`;
+
+// 2. big feelings: the tangle grows, and the words won't come
+html += `<div class="scene" id="s2">${svgW(`<circle cx="560" cy="560" r="520" fill="url(#warm)"/>` + pp('k2', girl, 560, 920, 440) +
+  `<g transform="translate(560 300)"><g id="scrG">${tangle('scr')}</g></g>` +
+  bub('b2', 762, 452, 136, 84, [690, 540], [-32, 0, 32].map((x, i) => `<circle id="b2d${i}" cx="${762 + x}" cy="452" r="9" fill="${P.muted}"/>`).join('')), 'cam2')}
+  <div class="t h1" id="s2a" style="left:930px;top:280px;width:900px;font-size:88px">${words('Big feelings can be hard to put into words…')}</div>
+  <div class="t h1" id="s2b" style="left:930px;top:640px;width:900px;font-size:88px;color:var(--alpenglow-deep)">${words('…especially for children.')}</div></div>`;
+
+// 3. a toy says it for her: the tangle moves into the bear's speech bubble
+html += `<div class="scene" id="s3">${svgW(`<circle cx="900" cy="520" r="560" fill="url(#warm)" opacity=".7"/><ellipse cx="930" cy="704" rx="640" ry="58" fill="#e3ead9"/><ellipse cx="930" cy="704" rx="640" ry="58" fill="none" stroke="rgba(47,84,70,.18)" stroke-width="5" stroke-dasharray="4 18" stroke-linecap="round"/>` +
+  `<g transform="translate(960 690)"${SH}><g id="bunny" class="pop">${plush(BLUE, 'bunny')}</g></g>` +
+  pp('k3', girl, 650, 690, 400, { legsFront: true }) +
+  `<g id="bearPos"${SH}><g id="bear">${plush('#b98a5e', 'bear')}</g></g>` +
+  bub('bb3', 1030, 335, 250, 170, [835, 452]) + bub('nb3', 1210, 505, 130, 110, [1010, 575], `<g transform="translate(1210 505) scale(.9)"><path d="${HEART}" fill="${P.alpen}"/></g>`) +
+  `<g id="scr3P"><g id="scr3G">${tangle('scq')}</g></g>`, 'cam3')}
+  <div class="t h1" id="s3a" style="left:60px;width:1800px;text-align:center;top:70px;font-size:88px">${words('In play therapy, toys become their words.')}</div>
+  <div class="t center" id="s3b" style="top:785px;font-size:68px;line-height:1.25">${words('“Toys are children’s words,<br>and play is their language.”')}</div>
+  <div class="t center" id="s3c" style="top:975px;font-size:42px;color:var(--muted)">— Garry L. Landreth</div></div>`;
+
+// 4. THE PLAYROOM: pull back from the tree canopy; the child builds, the tower falls, she tries again
+const TX = 1010, FY = 990, BS = 58, K4 = [880, 990], TH4 = [1215, 1015];
+const BCOL = [P.alpen, P.dawn, BLUE, P.sage, P.pineSoft];
+const PILE = [[935, 1030, -8], [992, 1034, 10], [872, 1033, 6], [812, 1036, -12], [756, 1029, 9]];
+const FALL = [[1068, 1034, 98], [944, 1033, -80], [1004, 1038, 185]];
+const P1 = [23.8, 25.8, 27.4, 28.9, 30.3], P2 = [37.2, 38.5, 39.8];   // moments each block is placed
+const SAY = [[30.9, 33.0, '“You built it so tall!”'], [35.0, 37.1, '“That was frustrating.”'], [40.2, 41.9, '“You kept trying!”']];
+const r4 = rng(77);
+html += `<div class="scene" id="s4">${svgW(
+  `<rect width="1920" height="900" fill="url(#wall)"/><circle cx="510" cy="640" r="420" fill="url(#lamp)"/>` +
+  [[700, 170, '#d9748f'], [740, 250, '#3fa3a0'], [780, 140, '#6fae5a'], [820, 300, '#d9748f'], [860, 210, '#3fa3a0'], [740, 360, '#6fae5a']].map(([x, l, c]) => crane(x, l, c, r4)).join('') +
+  tree({ ox: 1450, oy: 830, seed: 5, spread: 600 }) +
+  `<rect x="0" y="880" width="1920" height="12" fill="#8a7458"/><rect x="0" y="892" width="1920" height="188" fill="#b9a283"/>` +
+  rugQ([[540, 915], [1560, 915], [1780, 1110], [330, 1110]], 14, 5) +
+  shelf(110, 590) + `<g><rect x="478" y="640" width="64" height="150" rx="6" fill="#fff3d1"/><path d="M484 790 L476 890 M536 790 L544 890" stroke="#3b3431" stroke-width="6"/><rect x="478" y="640" width="64" height="150" rx="6" fill="none" stroke="#3b3431" stroke-width="5"/></g>` +
+  `<circle cx="450" cy="960" r="64" fill="#55565c"/><ellipse cx="430" cy="935" rx="20" ry="12" fill="#7a7b82"/>` +
+  chair(1450, 1012) +
+  pp('th4', seatedTherapist, TH4[0], TH4[1], 500, { legsFront: true }) + pp('k4', girl, K4[0], K4[1], 330) +
+  BCOL.map((c, i) => `<g id="blk${i}"${SH}><rect x="${-BS / 2}" y="${-BS / 2}" width="${BS}" height="${BS}" rx="7" fill="${c}"/><rect x="${-BS / 2 + 8}" y="${-BS / 2 + 8}" width="${BS - 16}" height="${BS - 16}" rx="4" fill="${tint(c, .22)}"/></g>`).join('') +
+  motes('dust4', 50, 4, [300, 200, 1400, 700]), 'cam4')}
+  ${svgW(strand(30, -10, 520, rng(3), 2.4) + strand(1830, -10, 640, rng(4), 2.6) + strand(1900, -10, 420, rng(6), 2.2, true), 'fg4', '').replace('<svg', '<svg style="filter:blur(5px)"')}
+  <div class="t eb" id="s4e" style="left:150px;top:120px">${words('What is play therapy?')}</div>
+  <div class="t h1" id="s4a" style="left:150px;top:180px;width:600px;font-size:64px">${words('A trained play therapist creates a safe, welcoming playroom.')}</div>
+  <div class="t h1" id="s4b" style="left:150px;top:180px;width:600px;font-size:64px">${words('Children lead the way, while the therapist follows, listens, and reflects.')}</div>
+  <div class="t bubble" id="s4c" style="left:1195px;top:520px"></div></div>`;
+
+// 5. benefits
+const ROWS = [
+  ['Express big feelings safely', P.alpen, '<path pathLength="1" d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>'],
+  ['Learn healthy ways to cope', P.pineSoft, '<path pathLength="1" d="M12 3l7 3v5c0 5-3.5 8.5-7 10-3.5-1.5-7-5-7-10V6z"/>'],
+  ['Build confidence and self-control', '#c9952f', '<path pathLength="1" d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>'],
+  ['Practice solving problems', P.dusk, '<path pathLength="1" d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3z"/>'],
+  ['Strengthen relationships', P.alpenDeep, '<circle pathLength="1" cx="9" cy="12" r="5"/><circle pathLength="1" cx="15" cy="12" r="5"/>'],
+];
+html += `<div class="scene" id="s5">${svgW(garland(11, { maxLen: 190 }) + fallLeaves('lf5_', 7, 12) + `<circle cx="290" cy="760" r="330" fill="url(#warm)"/>` +
+  pp('k5', girl, 290, 1010, 400) + `<g transform="translate(410 1012)"${SH}>${plush('#b98a5e', 'bear')}</g>`, 'cam5')}
+  <div class="t h1 center" id="s5h" style="top:230px;font-size:90px">${words('How play therapy helps')}</div>
+  ${ROWS.map(([txt, c, ic], i) => `<div class="t row" style="top:${385 + i * 122}px"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="1 1" stroke-dashoffset="1">${ic}</svg></span><span class="txt">${txt}</span></div>`).join('')}</div>`;
+
+// 6. what it helps with
+const PILLS = ['Anxiety', 'Anger', 'Grief & loss', 'Divorce & family changes', 'Trauma & abuse', 'Behavioral struggles', 'Low self-esteem'];
+const pillStyles = [['#fff', P.pine], ['#f4e3d6', P.alpenDeep], ['#f6ead0', '#8a6420']];
+html += `<div class="scene" id="s6">${svgW(garland(21, { maxLen: 170 }) + pp('b6', boy, 180, 1010, 300) + pp('t6', teen, 1750, 1010, 380), 'cam6')}
+  <div class="t h1 center" id="s6h" style="top:220px;font-size:90px">${words('It can help children facing…')}</div>
+  <div class="t center" id="pills" style="top:400px;left:260px;width:1400px">${PILLS.map((p, i) => `<span class="pill" style="background:${pillStyles[i % 3][0]};color:${pillStyles[i % 3][1]}">${p.replace('&', '&amp;')}</span>`).join('')}</div></div>`;
+
+// 7. parents, hand in hand under the tree
+const heart = 'M750 380 s-60-38-60-86 a34 34 0 0 1 60-22 a34 34 0 0 1 60 22 c0 48-60 86-60 86z';
+html += `<div class="scene" id="s7">${svgW(`<rect width="1920" height="1080" fill="url(#wall)"/><circle cx="760" cy="520" r="620" fill="url(#warm)"/>` +
+  tree({ ox: 740, oy: 904, k: 0.7, trunk: 900, maxLen: 260, seed: 8, lights: 110, spread: 600 }) +
+  `<rect x="0" y="904" width="1920" height="176" fill="#e6d6bd"/><line x1="0" y1="904" x2="1920" y2="904" stroke="rgba(58,42,26,.15)" stroke-width="4"/>` +
+  pp('m7', mom, 560, 910, 450) + pp('d7', dad, 960, 910, 490) + pp('k7', girl, 760, 910, 290) +
+  `<g transform="translate(10 130)"><circle id="hg7" cx="750" cy="330" r="130" fill="url(#warm)"/><g${SH}><g id="h7" class="pop"><path d="${heart}" fill="${P.alpen}"/></g></g></g>`, 'cam7')}
+  <div class="t h1" id="s7a" style="left:1200px;top:330px;width:660px;font-size:88px">${words('Parents are partners, too.')}</div>
+  <div class="t sub" id="s7b" style="left:1200px;top:590px;width:660px">${words('Regular parent consultations help support your child’s progress at home.')}</div></div>`;
+
+// 8. the tangle unravels into the path up the mountain
+html += `<div class="scene" id="s8">${svgW(mountains('m8',
+  `<path id="trail" d="M300 1000 C520 990 460 930 700 905 S1020 860 900 815 S1060 760 1180 735 S1060 650 1180 610 S1300 540 1220 470" fill="none" stroke="none"/>
+   <path id="mor8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+   <g id="walkers">${pp('wm', mom, 0, 0, 172)}${pp('wk', girl, 0, 0, 114)}</g>`), 'cam8', '')}
+  <div class="t center lite" id="s8a" style="top:100px;font-size:100px">${words('Little by little, the path becomes clearer.')}</div></div>`;
+
+// 9. end card
+html += `<div class="scene" id="s9">${svgW(`<circle cx="960" cy="480" r="700" fill="url(#warm)" opacity=".25"/><path d="M0 860 L260 760 L520 840 L800 740 L1080 850 L1360 770 L1640 850 L1920 790 V1080 H0Z" fill="${P.pineSoft}" filter="url(#ridge)"/><path d="M0 940 L300 860 L560 930 L820 870 L1080 950 L1360 880 L1640 950 L1920 900 V1080 H0Z" fill="#142722" filter="url(#ridge)"/>` + garland(31, { maxLen: 230, lights: 60 }), 'cam9', P.pine)}
+  <div class="t eb center" id="s9e" style="top:290px;color:var(--dawn)">${words('Play therapy with')}</div>
+  <div class="t center" id="s9a" style="top:345px;font-size:136px;color:#fff">${words('Celeste Inman')}</div>
+  <div class="t center" id="s9b" style="top:535px;font-size:48px;font-weight:600;letter-spacing:.1em;color:var(--dawn)">MEd, LPC-S, RPT-S</div>
+  <div class="t center" id="s9c" style="top:612px;font-size:44px;color:rgba(255,255,255,.85)">Registered Play Therapist Supervisor</div>
+  <div class="t center" id="s9d" style="top:720px;font-size:54px;color:#fff">playspeaks.com &nbsp;·&nbsp; (210) 602-2203</div></div>`;
+
+html += storyOverlays();
+$('stage').innerHTML = html;
+initStory();
+Object.keys(PUP).forEach((id) => pose(id));
+const DUST = [...document.querySelectorAll('#dust4 circle')].map((e) => ({ e, x: +e.getAttribute('cx'), y: +e.getAttribute('cy'), ph: +e.dataset.ph }));
+const FALLING = [...document.querySelectorAll('[id^="lf5_"]')].map((e) => ({ e, x: +e.dataset.x, ph: +e.dataset.ph, sp: +e.dataset.sp }));
+const rel = (id, root, p) => [p[0] - root[0], p[1] - root[1]];
+const sm = (t, a, d) => easeInOut(prog(t, a, d));
+
+// ---------- scene 4 choreography: where each block (and the child's hand) is at time t ----------
+const towerAt = (i) => [TX, FY - BS / 2 - i * BS, 0];
+const arc3 = (a, b, p, lift = 70) => [lerp(a[0], b[0], p), lerp(a[1], b[1], p) - Math.sin(p * Math.PI) * lift, lerp(a[2], b[2], p)];
+function blockAt(i, t) {
+  const T = towerAt(i); let pos = PILE[i], inTower = false;
+  const p1 = prog(t, P1[i] - 0.55, 0.55);
+  if (p1 > 0) { pos = arc3(PILE[i], T, easeInOut(p1)); inTower = p1 >= 1; }
+  if (i >= 2) {
+    const F = FALL[i - 2], pf = prog(t, 33.8 + (4 - i) * 0.1, 0.75), p2 = prog(t, P2[i - 2] - 0.55, 0.55);
+    if (pf > 0) { pos = [lerp(T[0], F[0], easeOut(pf)), lerp(T[1], F[1], bounce(pf)), F[2] * easeOut(pf)]; inTower = false; }
+    if (p2 > 0) { pos = arc3(F, T, easeInOut(p2)); inTower = p2 >= 1; }
+  }
+  if (inTower) {   // the wobble before the fall (and the settle after it)
+    const a = Math.sin((t - 33) * 13) * 3.2 * prog(t, 33.0, 0.8) * (1 - prog(t, 34.0, 0.7)) * Math.PI / 180;
+    pos = [pos[0] + Math.sin(a) * (FY - pos[1]), pos[1], a * 180 / Math.PI];
+  }
+  return pos;
+}
+const EVENTS = [...P1.map((P, i) => [P, i, PILE[i]]), ...P2.map((P, j) => [P, j + 2, FALL[j]])];   // [time placed, block, picked up from]
+function handAt(t, rest) {
+  for (const [P, i, src] of EVENTS) {
+    if (t < P - 0.95 || t > P + 0.4) continue;
+    const b = blockAt(i, t), grip = [b[0] - 6, b[1] + 4];
+    if (t < P - 0.55) return mix(rest, [src[0] - 6, src[1] + 4], sm(t, P - 0.95, 0.4));
+    if (t <= P) return grip;
+    return mix(grip, rest, sm(t, P, 0.4));
+  }
+  return null;
+}
+let said = -1, TRAILPTS = null, TANGLE = null;
+const NM = 46;
+
+// ---------- timeline ----------
+function renderAt(t) {
+  // 1. dawn mountains (0 – 6.6)
+  if (scene($('s1'), t, -1, 6.6)) {
+    animateMountains('m1', t, 0);
+    $('m1sun').style.transform = `translateY(${((1 - easeOut(prog(t, 0, 5))) * 140).toFixed(1)}px)`;
+    cam($('cam1'), t, 0, 6.6, [960, 540, 1], [960, 600, 1.07], (x) => x);
+    reveal($('s1a'), t, 1.0, null, 0.12); reveal($('s1b'), t, 1.5, null, 0.11);
+  }
+  // 2. big feelings (6.4 – 13.4)
+  if (scene($('s2'), t, 6.4, 13.4)) {
+    const g = PUP.k2, droop = sm(t, 7.6, 2.4), up = sm(t, 11.6, 0.8);
+    pop('k2', t, 6.7); blink('k2', t, 0.3);
+    const fid = Math.sin(t * 5) * 3 * droop;
+    pose('k2', { mood: lerp(0.3, -0.9, droop) + 0.3 * up, tilt: -8 * droop + 5 * up + Math.sin(t * 1.4) * 1.5, lean: 2 * droop,
+      hL: mix(g.hand(-1), [-g.tw * 0.16, g.tBot - g.r * 0.25 + fid], droop), hR: mix(g.hand(1), [g.tw * 0.16, g.tBot - g.r * 0.25 - fid], droop) });
+    for (let i = 0; i < 3; i++) draw($(`scr${i}`), sm(t, 7.2 + i * 0.45, 1.8));
+    const s = 0.7 + 0.35 * easeOut(prog(t, 7.2, 4));
+    $('scrG').setAttribute('transform', `rotate(${(t * 14).toFixed(1)}) scale(${(s + Math.sin(t * 5) * 0.025).toFixed(3)})`);
+    // she tries to say it, and only “…” comes out
+    const bp = prog(t, 9.4, 0.6), bo = 1 - sm(t, 11.5, 0.5), b = $('b2');
+    b.setAttribute('opacity', (clamp(bp * 3) * bo).toFixed(3)); b.style.transform = `scale(${(easeBack(bp) * (0.6 + 0.4 * bo)).toFixed(3)})`;
+    for (let i = 0; i < 3; i++) $(`b2d${i}`).setAttribute('opacity', clamp(prog(t, 9.9 + i * 0.35, 0.25)).toFixed(2));
+    cam($('cam2'), t, 6.4, 7, [960, 540, 1], [800, 560, 1.06], (x) => x);
+    reveal($('s2a'), t, 7.0); reveal($('s2b'), t, 10.6);
+  }
+  // 3. a toy says it for her (13.2 – 21.6)
+  if (scene($('s3'), t, 13.2, 21.6, 0.4)) {
+    const g = PUP.k3, lift = sm(t, 14.2, 0.9), eased = sm(t, 16.3, 1.6), glad = sm(t, 17.6, 1.2);
+    const hand = mix([118, -52], [122, -178 + Math.sin(t * 2.4) * 5 * lift], lift);
+    pose('k3', sit('k3', { mood: lerp(-0.7, 0.45, eased) + 0.55 * glad, tilt: lerp(-7, 5, lift) + Math.sin(t * 1.3) * 1.5, hR: hand, hL: [-g.tw * 0.75, -g.lw * 0.9] }));
+    blink('k3', t, 0.9);
+    $('bearPos').setAttribute('transform', `translate(${(650 + hand[0] + 10).toFixed(1)} ${(690 + hand[1] + 46).toFixed(1)}) rotate(${(Math.sin(t * 2.4) * 4 * lift).toFixed(1)})`);
+    pop('bb3', t, 15.1, 0.6); $('bb3').setAttribute('opacity', clamp(prog(t, 15.1, 0.25)).toFixed(2));
+    // the tangle leaves her and settles inside the bear's bubble
+    const mv = sm(t, 15.4, 1.3), c = mix([650, 262], [1030, 335], mv), sc = lerp(0.56, 0.38, mv) * (1 - 0.12 * eased);
+    $('scr3P').setAttribute('transform', `translate(${c[0].toFixed(1)} ${(c[1] - Math.sin(mv * Math.PI) * 60).toFixed(1)}) scale(${sc.toFixed(3)})`);
+    $('scr3G').setAttribute('transform', `rotate(${(t * 14 * (1 - 0.6 * eased)).toFixed(1)})`);
+    // the bunny answers
+    const hop = prog(t, 17.0, 1.1);
+    $('bunny').style.transform = `translateY(${(-Math.abs(Math.sin(hop * Math.PI * 3)) * 26 * (hop < 1)).toFixed(1)}px) rotate(${(Math.sin(t * 2) * 2).toFixed(1)}deg)`;
+    pop('nb3', t, 17.7, 0.6); $('nb3').setAttribute('opacity', clamp(prog(t, 17.7, 0.25)).toFixed(2));
+    cam($('cam3'), t, 13.2, 8.4, [960, 540, 1], [960, 520, 1.04], (x) => x);
+    reveal($('s3a'), t, 13.5); reveal($('s3b'), t, 17.4, null, 0.09); show($('s3c'), t, 19.2, null);
+  }
+  // 4. the playroom (21.4 – 42.0)
+  if (scene($('s4'), t, 21.4, 42.0, 0.3)) {
+    if (t < 25.2) { cam($('cam4'), t, 21.5, 3.7, [1450, 255, 2.15], [960, 540, 1]); cam($('fg4'), t, 21.5, 3.7, [1450, 255, 2.5], [960, 540, 1]); }
+    else { cam($('cam4'), t, 25.2, 16.8, [960, 540, 1], [1020, 570, 1.06], (x) => x); cam($('fg4'), t, 25.2, 16.8, [960, 540, 1], [1050, 585, 1.1], (x) => x); }
+    // blocks
+    for (let i = 0; i < 5; i++) { const b = blockAt(i, t); $(`blk${i}`).setAttribute('transform', `translate(${b[0].toFixed(1)} ${b[1].toFixed(1)}) rotate(${b[2].toFixed(1)})`); }
+    // the child: reaches, crouches, carries, places; slumps when it falls; cheers when it stands again
+    const k = PUP.k4, restW = [K4[0] + k.hand(1)[0], K4[1] + k.hand(1)[1]], hw = handAt(t, restW);
+    const crouch = hw ? clamp((hw[1] - restW[1]) / 115) : 0, cheer = sm(t, 40.15, 0.4);
+    const sad = sm(t, 34.0, 0.5) * (1 - sm(t, 36.2, 1.4)), hopP = prog(t, 40.2, 1.2), hop = Math.abs(Math.sin(hopP * Math.PI * 3)) * 22 * (hopP < 1);
+    const proud = sm(t, 30.6, 0.5) * (1 - sm(t, 33.2, 0.4));
+    at('k4', K4[0], K4[1] - hop - Math.abs(Math.sin(prog(t, 30.7, 0.8) * Math.PI * 2)) * 14 * (prog(t, 30.7, 0.8) < 1));
+    const wig = Math.sin(t * 9) * 10 * cheer;
+    pose('k4', { drop: 46 * crouch + 14 * sad, lean: 7 * crouch + 3 * sad, mood: lerp(0.75, -0.9, sad) + 0.25 * Math.max(cheer, proud),
+      tilt: 4 * (hw ? 1 : 0.4) - 11 * sad + Math.sin(t * 1.7) * 1.5,
+      hR: cheer > 0 ? mix(k.hand(1), [78 + wig, -312], cheer) : hw ? rel('k4', K4, hw) : mix(k.hand(1), [k.tw * 0.9, k.tBot - 70], proud),
+      hL: cheer > 0 ? mix(k.hand(-1), [-78 + wig, -312], cheer) : mix(k.hand(-1), [-k.tw * 0.9, k.tBot - 70], proud) });
+    blink('k4', t, 1.1);
+    // the therapist: seated, turned toward the child, nodding as she reflects
+    const th = PUP.th4, lap = (s) => [s * th.tw * 0.3, -th.lw * 1.75];
+    const sp = SAY.map(([a, b]) => sm(t, a, 0.4) * (1 - sm(t, b - 0.3, 0.3)));
+    pose('th4', sit('th4', { tilt: -7 - 4 * sp[1] + Math.sin(t * 6) * 1.6 * Math.max(...sp) + Math.sin(t * 0.8) * 1, mood: 1 - 0.55 * sad,
+      hL: mix(mix(lap(-1), [-150, -236], sp[0]), [-34 - Math.abs(Math.sin(t * 9)) * 16, -182], sp[2]), hR: mix(lap(1), [34 + Math.abs(Math.sin(t * 9)) * 16, -182], sp[2]) }));
+    blink('th4', t, 2.3);
+    for (const d of DUST) d.e.setAttribute('transform', `translate(${(Math.sin(t * 0.4 + d.ph) * 30).toFixed(1)} ${(Math.cos(t * 0.3 + d.ph) * 24 - (t * 6) % 40).toFixed(1)})`), d.e.style.opacity = (0.25 + 0.3 * Math.sin(t * 1.3 + d.ph)).toFixed(2);
+    reveal($('s4e'), t, 24.9, null, 0.1);
+    reveal($('s4a'), t, 25.2, 29.5); reveal($('s4b'), t, 29.7);
+    // the therapist's reflections
+    const b = $('s4c'); let cur = -1, sc = 0;
+    SAY.forEach(([a, e], i) => { if (t >= a && t <= e) { cur = i; sc = easeBack(prog(t, a, 0.5)) * (1 - prog(t, e - 0.25, 0.25)); } });
+    if (cur >= 0 && cur !== said) { b.textContent = SAY[cur][2]; said = cur; }
+    b.style.opacity = cur < 0 ? 0 : clamp(sc * 2).toFixed(3); b.style.transform = `scale(${sc.toFixed(3)})`;
+  }
+  // 5. benefits (41.8 – 50.0)
+  if (scene($('s5'), t, 41.8, 50.0)) {
+    reveal($('s5h'), t, 42.2);
+    document.querySelectorAll('#s5 .row').forEach((r, i) => {
+      const a = 43.0 + i * 0.8; show(r, t, a, null);
+      r.style.transform = `translateX(${((1 - easeOut(prog(t, a, .8))) * -60).toFixed(1)}px)`;
+      r.querySelectorAll('[pathLength]').forEach((p) => (p.style.strokeDashoffset = (1 - sm(t, a + 0.2, 0.9)).toFixed(3)));
+    });
+    const k = PUP.k5, wv = sm(t, 42.6, 0.5);
+    pop('k5', t, 42.1); blink('k5', t, 0.5);
+    pose('k5', { tilt: Math.sin(t * 1.5) * 3, hR: mix(k.hand(1), [k.tw / 2 + k.r * 0.95 + Math.sin(t * 7) * 12, k.cy - k.r * 0.2], wv) });
+    for (const f of FALLING) { const y = ((t - 41.8) * f.sp + f.ph * 60) % 1300 - 100; f.e.setAttribute('transform', `translate(${(f.x + Math.sin(t + f.ph) * 60).toFixed(1)} ${y.toFixed(1)}) rotate(${(t * 40 + f.ph * 36).toFixed(1)}) scale(2.4)`); }
+    cam($('cam5'), t, 41.8, 8.2, [960, 540, 1], [960, 540, 1.03], (x) => x);
+  }
+  // 6. conditions (49.8 – 56.6)
+  if (scene($('s6'), t, 49.8, 56.6)) {
+    reveal($('s6h'), t, 50.1);
+    [...$('pills').children].forEach((p, i) => {
+      const k = prog(t, 50.7 + i * 0.25, 1.2);
+      p.style.opacity = clamp(k * 4).toFixed(3);
+      p.style.transform = `translateY(${(500 * (1 - spring(k)) + Math.sin(t * 1.6 + i) * 4).toFixed(1)}px)`;
+    });
+    pop('b6', t, 51.0); pop('t6', t, 51.4);
+    const b = PUP.b6, tn = PUP.t6, wv = sm(t, 52.0, 0.5), warm = sm(t, 52.4, 2.5);
+    pose('b6', { mood: lerp(-0.2, 1, warm), tilt: Math.sin(t * 1.6) * 2.5, hR: mix(b.hand(1), [b.tw / 2 + b.r * 0.95 + Math.sin(t * 7) * 10, b.cy - b.r * 0.2], wv) });
+    pose('t6', { mood: lerp(-0.4, 0.9, warm), tilt: lerp(-6, 2, warm) + Math.sin(t * 1.2) * 2, hL: mix([-tn.tw * 0.2, tn.tBot - tn.r * 0.4], tn.hand(-1), warm), hR: mix([tn.tw * 0.2, tn.tBot - tn.r * 0.4], tn.hand(1), warm) });
+    blink('b6', t, 0.7); blink('t6', t, 2.0);
+    cam($('cam6'), t, 49.8, 6.8, [960, 540, 1], [960, 560, 1.03], (x) => x);
+  }
+  // 7. parents (56.4 – 63.2)
+  if (scene($('s7'), t, 56.4, 63.2)) {
+    pop('m7', t, 56.7); pop('k7', t, 57.0); pop('d7', t, 57.3);
+    const join = sm(t, 57.7, 0.8), sw = Math.sin(t * 2.4) * 8 * join, A = [662, 792 + sw], B = [853, 788 - sw];
+    const m = PUP.m7, k = PUP.k7, d = PUP.d7, look = Math.sin((t - 58) * 1.1);
+    pose('m7', { tilt: 6 * sm(t, 58.1, 0.8), hR: mix(m.hand(1), rel('m7', [560, 910], A), join) });
+    pose('d7', { tilt: -6 * sm(t, 58.3, 0.8), hL: mix(d.hand(-1), rel('d7', [960, 910], B), join) });
+    pose('k7', { tilt: 7 * look * join, hL: mix(k.hand(-1), rel('k7', [760, 910], A), join), hR: mix(k.hand(1), rel('k7', [760, 910], B), join) });
+    blink('m7', t, 0.4); blink('k7', t, 1.6); blink('d7', t, 2.7);
+    const hp = prog(t, 58.4, 0.8); $('h7').style.opacity = clamp(hp * 3).toFixed(3);
+    const beat = 1 + 0.06 * Math.max(0, Math.sin(t * 5)) ** 8;
+    $('h7').style.transform = `translateY(${(Math.sin(t * 2.2) * 8).toFixed(1)}px) scale(${(easeBack(hp) * beat).toFixed(3)})`;
+    $('hg7').style.opacity = (hp * (0.7 + 0.3 * Math.sin(t * 2.5))).toFixed(3);
+    cam($('cam7'), t, 56.4, 6.8, [960, 540, 1], [880, 560, 1.06], (x) => x);
+    reveal($('s7a'), t, 57.1); reveal($('s7b'), t, 58.5, null, 0.05);
+  }
+  // 8. the tangle unravels into the path (63.0 – 71.2)
+  if (scene($('s8'), t, 63.0, 71.2, 0.7)) {
+    const trail = $('trail');
+    if (!TRAILPTS) {
+      const len = trail.getTotalLength(), r = rng(11); let a = 0;
+      TRAILPTS = Array.from({ length: NM }, (_, i) => { const p = trail.getPointAtLength(len * i / (NM - 1)); return [p.x, p.y]; });
+      TANGLE = TRAILPTS.map(() => { a += 0.9 + r() * 1.3; const m = 0.3 + r() * 0.7; return [300 + Math.cos(a) * 150 * m, 925 + Math.sin(a) * 70 * m]; });
+      trail._len = len;
+    }
+    animateMountains('m8', t, 63.0);
+    $('m8sky2').setAttribute('opacity', (0.85 * sm(t, 63.6, 6)).toFixed(3));
+    $('m8sun').style.transform = `translateY(${((1 - easeOut(prog(t, 63.0, 6))) * 90 - 60 * prog(t, 64.6, 5.5)).toFixed(1)}px)`;
+    // the far end of the thread pulls free first and stretches up the mountain
+    const all = sm(t, 63.9, 3.1), mor = $('mor8');
+    mor.setAttribute('d', smooth(TRAILPTS.map((p, i) => mix(TANGLE[i], p, sm(t, 63.9 + (1 - i / (NM - 1)) * 1.6, 1.5)))));
+    mor.setAttribute('stroke', hex(rgb('#e8a58a').map((v, i) => lerp(v, rgb('#f3d59b')[i], all)))); mor.setAttribute('stroke-width', lerp(8, 10, all).toFixed(1));
+    // parent and child walk it together
+    const tp = sm(t, 66.5, 4.2) * 0.93, pt = trail.getPointAtLength(trail._len * tp), walking = tp > 0 && tp < 0.93 ? 1 : 0;
+    $('walkers').style.opacity = clamp(prog(t, 66.3, 0.5)).toFixed(3);
+    const step = (id, x, ph) => {
+      const g = PUP[id], s = Math.sin(t * 9 + ph) * walking;
+      at(id, pt.x + x, pt.y + 4 - Math.abs(s) * 3);
+      return { fL: [g.foot(-1)[0], g.foot(-1)[1] - Math.max(0, s) * 9], fR: [g.foot(1)[0], g.foot(1)[1] - Math.max(0, -s) * 9] };
+    };
+    const wm = PUP.wm, wk = PUP.wk, hold = [pt.x - 3, pt.y - 57];
+    pose('wm', { ...step('wm', -44, 0), hR: rel('wm', [pt.x - 44, pt.y + 4], hold), tilt: 5 });
+    pose('wk', { ...step('wk', 33, 1.6), hL: rel('wk', [pt.x + 33, pt.y + 4], hold), tilt: -5, hR: mix(wk.hand(1), [wk.tw / 2 + wk.r * 0.9, wk.cy], sm(t, 70.0, 0.4)) });
+    cam($('cam8'), t, 63.0, 8.2, [960, 540, 1.02], [1060, 520, 1.1], (x) => x);
+    reveal($('s8a'), t, 63.6);
+  }
+  // 9. end card (71.0 – 77.5)
+  if (scene($('s9'), t, 71.0, 99)) {
+    reveal($('s9e'), t, 71.4, null, 0.1); reveal($('s9a'), t, 71.7, null, 0.15);
+    show($('s9b'), t, 72.5, null); show($('s9c'), t, 72.9, null); show($('s9d'), t, 73.6, null);
+    cam($('cam9'), t, 71.0, 6.5, [960, 540, 1.04], [960, 540, 1], (x) => x);
+  }
+  ambient(t);
+  if (!leafSweep(t, 20.9) && !leafSweep(t, 41.2)) $('leafFx').style.display = 'none';
+}
+startPlayer();
+</script>
+</body>
+</html>

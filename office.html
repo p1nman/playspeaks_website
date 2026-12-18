@@ -3,14 +3,15 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>The Office | Celeste Inman, LLC</title>
+    <title>Play Therapy &amp; Counseling Office in North San Antonio | Celeste Inman</title>
     <meta name="description" content="Take a look inside the office: a calm waiting room, a comfortable adult and adolescent room, and a play therapy room designed for children.">
     <script>document.documentElement.classList.add('js');</script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700;6..12,800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css"/>
-    <meta property="og:title" content="The Office | Celeste Inman, LLC">
+    <link rel="icon" href="favicon.svg" type="image/svg+xml">
+    <meta property="og:title" content="Play Therapy &amp; Counseling Office in North San Antonio | Celeste Inman">
     <meta property="og:site_name" content="Celeste Inman, LLC">
     <meta property="og:type" content="website">
     <meta property="og:image" content="https://www.playspeaks.com/images/office/web/waiting_room.jpg">
@@ -30,7 +31,13 @@
             <nav id="site-nav" aria-label="Main">
                 <a href="index.html">Home</a>
                 <a href="bio.html">About</a>
-                <a href="services.html">Services</a>
+                <div class="nav-group">
+                    <a href="services.html">Services <svg class="nav-caret" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5"/></svg></a>
+                    <div class="nav-sub">
+                        <a href="services.html">Counseling &amp; Play Therapy</a>
+                        <a href="collaborative-divorce.html">Collaborative Divorce</a>
+                    </div>
+                </div>
                 <a href="office.html" aria-current="page">Office</a>
                 <a href="fees.html">Fees</a>
                 <a class="nav-cta" href="mailto:contact@playspeaks.com">Contact</a>
@@ -40,11 +47,11 @@
 
     <main>
         <section class="hero office-hero">
-            <img class="office-hero-img" src="images/valley_background2.jpg" alt="" fetchpriority="high">
+            <img class="office-hero-img" src="images/valley_background2.jpg" alt="" width="2400" height="1350" fetchpriority="high">
             <div class="wrap">
                 <div class="hero-content">
-                    <p class="eyebrow">The Office</p>
-                    <h1>Step inside.</h1>
+                    <h1 class="eyebrow">The Office &middot; Play Therapy &amp; Counseling in North San Antonio</h1>
+                    <p class="hero-title">Step inside.</p>
                     <p class="tagline">A peaceful place to pause along the climb.</p>
                 </div>
             </div>
@@ -65,7 +72,7 @@
 
         <section class="room room--right room--wall" id="waiting-room" aria-labelledby="waiting-heading">
             <div class="room-media">
-                <img src="images/office/web/waiting_room.jpg" alt="Waiting room with a gray couch, patterned rug, coffee station, and a mountain landscape on the wall" loading="lazy">
+                <img src="images/office/web/waiting_room.jpg" width="2000" height="1500" alt="Waiting room with a gray couch, patterned rug, coffee station, and a mountain landscape on the wall" loading="lazy">
             </div>
             <div class="room-panel wrap">
                 <div class="room-card" data-reveal>
@@ -78,7 +85,7 @@
 
         <section class="room" id="adult-adolescent-room" aria-labelledby="adult-heading">
             <div class="room-media">
-                <img src="images/office/web/adult_adolecent_room.jpg" alt="Adult and adolescent counseling room with a couch, desk, bookshelves, and shelves of sand tray miniatures" loading="lazy">
+                <img src="images/office/web/adult_adolecent_room.jpg" width="2000" height="1500" alt="Adult and adolescent counseling room with a couch, desk, bookshelves, and shelves of sand tray miniatures" loading="lazy">
             </div>
             <div class="room-panel wrap">
                 <div class="room-card" data-reveal>
@@ -91,7 +98,7 @@
 
         <section class="room room--right" id="play-therapy-room" aria-labelledby="play-heading">
             <div class="room-media">
-                <img src="images/office/web/play_therapy_room_1.jpg" alt="Play therapy room with a checkered rug, hanging vines, bean bag chair, art desk, and toy shelves" loading="lazy">
+                <img src="images/office/web/play_therapy_room_1.jpg" width="2000" height="1500" alt="Play therapy room with a checkered rug, hanging vines, bean bag chair, art desk, and toy shelves" loading="lazy">
             </div>
             <div class="room-panel wrap">
                 <div class="room-card" data-reveal>
@@ -105,11 +112,11 @@
         <section class="section gallery-section" aria-label="More of the play therapy room">
             <div class="wrap gallery">
                 <figure class="g-wide" data-reveal="wipe">
-                    <img src="images/office/web/play_therapy_room_2.jpg" alt="Play kitchen, dollhouse, stuffed animals, and toy shelves in the play therapy room" loading="lazy">
+                    <img src="images/office/web/play_therapy_room_2.jpg" width="2000" height="1500" alt="Play kitchen, dollhouse, stuffed animals, and toy shelves in the play therapy room" loading="lazy">
                     <figcaption>A kitchen, dollhouse, and shelves of toys for imaginative play.</figcaption>
                 </figure>
                 <figure class="g-tall" data-reveal="wipe">
-                    <img src="images/office/web/play_therapy_room_3.jpg" alt="Cozy corduroy chair beneath a tree of hanging vines and twinkle lights" loading="lazy">
+                    <img src="images/office/web/play_therapy_room_3.jpg" width="1500" height="2000" alt="Cozy corduroy chair beneath a tree of hanging vines and twinkle lights" loading="lazy">
                     <figcaption>A cozy corner beneath the tree.</figcaption>
                 </figure>
                 <blockquote class="play-def" data-reveal>
@@ -168,11 +175,12 @@
                     <p class="footer-label">Affiliations</p>
                     <div class="affiliations">
                         <a href="https://www.a4pt.org/" target="_blank" rel="noopener">Association for<br>Play Therapy</a>
-                        <a href="https://collaborativedivorcesanantonio.com/" target="_blank" rel="noopener"><img src="images/col_dev.png" alt="Collaborative Divorce San Antonio"></a>
-                        <a href="https://www.pictoday.org/" target="_blank" rel="noopener"><img src="images/pictoday.png" alt="PicToday"></a>
+                        <a href="https://collaborativedivorcesanantonio.com/" target="_blank" rel="noopener"><img src="images/col_dev.png" alt="Collaborative Divorce San Antonio" width="183" height="72"></a>
+                        <a href="https://www.pictoday.org/" target="_blank" rel="noopener"><img src="images/pictoday.png" alt="Positively Impacting Communities (PIC)" width="246" height="72"></a>
                     </div>
                 </div>
             </div>
+            <p class="footer-crisis">If you or your child are in crisis or this is an emergency, call <a href="tel:911">911</a> or call or text <a href="tel:988">988</a> (Suicide &amp; Crisis Lifeline).</p>
             <p class="footer-legal">&copy; 2026 Celeste Inman, LLC &middot; All Rights Reserved</p>
         </div>
     </footer>
