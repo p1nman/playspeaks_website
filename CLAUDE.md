@@ -13,6 +13,7 @@ GitHub Pages builds the site from `main` with Jekyll, and every file in the repo
 ## Rules
 
 - Do all work on a new branch and open a pull request. Never push to `main` and never merge pull requests: Phillip merges.
+- Always edit files locally in this repo and commit with git. Never use the GitHub plugin to write, push, or delete files. Use it only to open pull requests and check deploys.
 - Keep the 911/988 crisis note (`<p class="footer-crisis">` in the footer) on every page, including any new page.
 - Ask before adding tracking or analytics scripts, contact forms, or anything else that collects visitor information.
 - Keep the site static HTML/CSS/vanilla JS with no framework. The video tooling in `video/src/` is the only exception.
