@@ -242,7 +242,10 @@ nav a.nav-cta:hover { background: var(--alpenglow-dark); }
 /* The gold label often sits on pale sky: a dark tag behind it keeps it readable
    (WCAG AA 4.5:1). The negative margin keeps the text aligned with the title. */
 .hero .eyebrow {
-  width: fit-content;
+  /* Hug the text, and let a long label run past the hero text column (up to the page's
+     content width) so it stays on one line wherever there is room */
+  width: max-content;
+  max-width: min(calc(var(--content-max) + 1.6rem), calc(100vw - 2 * var(--gutter)));
   padding: .3rem .8rem;
   margin-left: -.8rem;
   border-radius: 8px;
