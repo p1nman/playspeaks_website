@@ -24,7 +24,8 @@ GitHub Pages builds the site from `main` with Jekyll, and every file in the repo
 Each top-level `*.html` page is standalone, and several pieces are copy-pasted into every page. A change to any of these must be applied to all pages (`index`, `bio`, `services`, `collaborative-divorce`, `office`, `fees`, `404`):
 
 - `<header>` with the nav, including the Services dropdown (`.nav-group` / `.nav-sub`) and the `aria-current="page"` marker on the current page's link
-- `<footer>`
+- `<footer>`, including `&copy; <span data-year>…</span>` (`header-scroll.js` fills in the current year; the number in the HTML is the no-JS fallback)
+- The skip link (`<a class="skip-link" href="#main">`) as the first thing in `<body>`, and `<main id="main">` as its target
 - `<head>` block: Google Fonts (Cormorant Garamond + Nunito Sans), the favicon, and the SEO meta: `<title>`, description, canonical, Open Graph/Twitter tags pointing to `images/og-card.jpg`
 - `<script src="js/header-scroll.js" defer>` (header darkening on scroll + mobile menu toggle)
 
