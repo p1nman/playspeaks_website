@@ -1,0 +1,8 @@
+{
+  "permissions": {
+    "deny": [
+      "mcp__plugin_github_github__merge_pull_request",
+      "Bash(gh pr merge:*)"
+    ]
+  }
+}
