@@ -1,5 +1,8 @@
-// small, performant script to toggle .scrolled on the header and drive the mobile menu
+// small, performant script to toggle .scrolled on the header and drive the mobile menu,
+// and to keep the footer's copyright year current
 document.addEventListener('DOMContentLoaded', function () {
+  document.querySelectorAll('[data-year]').forEach((el) => { el.textContent = new Date().getFullYear(); });
+
   const header = document.querySelector('header');
   if (!header) return;
   const threshold = 8; // px scrolled before header darkens

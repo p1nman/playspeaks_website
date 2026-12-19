@@ -59,7 +59,30 @@ main { flex: 1; }
 img { max-width: 100%; height: auto; display: block; }
 a { color: var(--alpenglow-deep); text-underline-offset: 3px; }
 a:hover { color: var(--pine); }
-:focus-visible { outline: 3px solid var(--dawn); outline-offset: 3px; border-radius: 4px; }
+/* Focus ring: deep pine on the light paper/stone sections, dawn gold on the dark ones
+   (header, heroes, scripture band, contact band, footer), so it stays visible on both. */
+:focus-visible { outline: 3px solid var(--pine); outline-offset: 3px; border-radius: 4px; }
+header :focus-visible,
+.hero :focus-visible,
+.verse-band :focus-visible,
+.contact-band :focus-visible,
+footer :focus-visible { outline-color: var(--dawn); }
+
+/* Skip link: hidden until a keyboard user tabs to it */
+.skip-link {
+  position: absolute;
+  top: .75rem;
+  left: .75rem;
+  z-index: 200;
+  padding: .6rem 1.1rem;
+  border-radius: 999px;
+  background: var(--white);
+  color: var(--pine);
+  font-weight: 700;
+  text-decoration: none;
+  transform: translateY(-200%);
+}
+.skip-link:focus { transform: none; }
 p + p { margin-top: 1rem; }
 strong { font-weight: 700; color: var(--pine); }
 
@@ -75,7 +98,7 @@ h3 { font-size: 1.5rem; margin-bottom: .5rem; }
 
 .eyebrow {
   font-family: var(--font-body);
-  font-size: .8rem;
+  font-size: .85rem;
   font-weight: 700;
   letter-spacing: .18em;
   text-transform: uppercase;
@@ -216,7 +239,18 @@ nav a.nav-cta:hover { background: var(--alpenglow-dark); }
   z-index: -1;
 }
 .hero-content { position: relative; max-width: 46rem; }
-.hero .eyebrow { color: var(--dawn); }
+/* The gold label often sits on pale sky: a dark tag behind it keeps it readable
+   (WCAG AA 4.5:1). The negative margin keeps the text aligned with the title. */
+.hero .eyebrow {
+  width: fit-content;
+  padding: .3rem .8rem;
+  margin-left: -.8rem;
+  border-radius: 8px;
+  background: rgba(20, 39, 34, 0.75);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+  color: var(--dawn);
+}
 /* The large display line. The page's <h1> is whichever hero line describes the page for
    search engines: the big title on some pages, the small eyebrow on others. */
 .hero .hero-title {
@@ -286,7 +320,7 @@ nav a.nav-cta:hover { background: var(--alpenglow-dark); }
   text-align: center;
   padding: clamp(5rem, 12vw, 8rem) 0;
   background:
-    linear-gradient(180deg, rgba(20, 39, 34, 0.72), rgba(61, 74, 99, 0.62)),
+    linear-gradient(180deg, rgba(20, 39, 34, 0.78), rgba(40, 50, 70, 0.8)),
     var(--bg-alpenglow) center / cover no-repeat fixed;
 }
 .verse-band blockquote {
@@ -418,6 +452,7 @@ a.card p { color: var(--muted); font-size: .98rem; flex: 1; }
 .list { margin: .75rem 0 0 1.25rem; }
 .list li + li { margin-top: .4rem; }
 .list li::marker { color: var(--alpenglow); }
+.list + p { margin-top: 1rem; }
 
 /* FAQ (Services) */
 .faq details { border-bottom: 1px solid var(--line); padding: 1rem 0; }
@@ -435,9 +470,10 @@ a.card p { color: var(--muted); font-size: .98rem; flex: 1; }
 }
 
 /* Fees */
-.fee-table { width: 100%; border-collapse: collapse; margin-top: .5rem; }
+.fee-table { width: 100%; border-collapse: collapse; }
 .fee-table td { padding: 1rem 0; border-bottom: 1px solid var(--line); vertical-align: baseline; }
-.fee-table tr:last-child td { border-bottom: 0; }
+.fee-table tr:first-child td { padding-top: 0; }
+.fee-table tr:last-child td { border-bottom: 0; padding-bottom: 0; }
 .fee-table td:last-child {
   text-align: right;
   font-family: var(--font-display);
@@ -499,7 +535,7 @@ footer a:hover { color: var(--dawn); }
 .footer-brand { font-family: var(--font-display); font-size: 1.6rem; color: #fff; line-height: 1.2; }
 .footer-contact p { margin-top: .35rem; }
 .footer-label {
-  font-size: .75rem;
+  font-size: .8rem;
   font-weight: 800;
   letter-spacing: .16em;
   text-transform: uppercase;
@@ -745,7 +781,8 @@ footer a:hover { color: var(--dawn); }
 /* Responsive */
 @media (max-width: 860px) {
   .split, .split--media-first, .service { grid-template-columns: 1fr; }
-  .portrait { max-width: 340px; }
+  /* leave room for the offset arch outline so it can't push past a narrow screen */
+  .portrait { max-width: min(340px, 100% - 18px); }
   .verse-band { background-attachment: scroll; }
   .room-panel { margin-top: -40vh; }
   .room--right .room-panel { justify-content: flex-start; }
