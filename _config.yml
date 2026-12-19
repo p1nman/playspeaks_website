@@ -1,0 +1,4 @@
+# GitHub Pages (Jekyll) build settings: files listed here are not published to www.playspeaks.com.
+exclude:
+  - CLAUDE.md
+  - .claude/

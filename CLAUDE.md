@@ -6,6 +6,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Static marketing site for Celeste Inman, LLC (play therapy / counseling practice), served at www.playspeaks.com (see `CNAME`, so likely GitHub Pages). Plain HTML + one shared `style.css` + small vanilla JS files. No build step, package manager, framework, linter, or test suite.
 
+GitHub Pages builds the site from `main` with Jekyll, and every file in the repo is published unless `_config.yml` excludes it (dotfiles and dot-folders are skipped automatically). Add new repo-only files such as notes or tooling to its `exclude` list.
+
 **Preview locally:** serve the repo root over HTTP (e.g. `python3 -m http.server 8080`); `.vscode/launch.json` points Chrome at `http://localhost:8080`. `404.html` uses root-absolute paths (`/js/...`), so it only works when served from the root.
 
 ## Rules
